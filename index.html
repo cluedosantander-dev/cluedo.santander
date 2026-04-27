@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cluedo Santander - Edición Transmedia</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Crimson+Text:ital,wght@0,400;0,700;1,400&family=Playfair+Display:wght@700;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --cluedo-gold: #d4af37;
+            --cluedo-red: #8b0000;
+            --cluedo-dark: #0a0a0a;
+        }
+
+        body {
+            background-color: var(--cluedo-dark);
+            color: #d1d1d1;
+            font-family: 'Crimson Text', serif;
+            scroll-behavior: smooth;
+            overflow-x: hidden;
+        }
+
+        h1, h2, h3 {
+            font-family: 'Playfair Display', serif;
+        }
+
+        /* Hero Image */
+        .hero-container {
+            width: 100%;
+            height: 80vh;
+            background-color: #000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+        .hero-image {
+            width: 100%;
+            height: 100%;
+            display: block;
+            object-fit: contain;
+        }
+
+        /* Menú Hamburguesa Overlay */
+        #mobile-menu {
+            transition: transform 0.4s ease-in-out;
+            transform: translateX(100%);
+            background: rgba(10, 10, 10, 0.98);
+        }
+        #mobile-menu.active {
+            transform: translateX(0);
+        }
+
+        .hamburger-line {
+            transition: all 0.3s ease;
+            background-color: white;
+            height: 2px;
+            width: 24px;
+            display: block;
+            margin: 4px 0;
+        }
+        .open .line1 { transform: translateY(6px) rotate(45deg); }
+        .open .line2 { opacity: 0; }
+        .open .line3 { transform: translateY(-6px) rotate(-45deg); }
+
+        /* Tarjetas */
+        .character-card, .room-card, .weapon-card {
+            background: #151515;
+            border: 1px solid #222;
+            transition: all 0.4s ease;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            cursor: pointer;
+        }
+        .character-card:hover, .room-card:hover, .weapon-card:hover {
+            border-color: var(--cluedo-gold);
+            transform: translateY(-5px);
+        }
+
+        .img-container {
+            width: 100%;
+            background: #000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+        
+        .character-card .img-container {
+            aspect-ratio: 1/1;
+        }
+        .character-card .img-container img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .room-card .img-container, .weapon-card .img-container {
+            aspect-ratio: 4/3;
+            padding: 0;
+        }
+        .room-card .img-container img, .weapon-card .img-container img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        /* Modal */
+        #details-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 200;
+            background: rgba(0,0,0,0.95);
+            padding: 2rem;
+            overflow-y: auto;
+        }
+        .file-border {
+            border: 1px solid #333;
+            background: #111;
+            padding: 2rem;
+            max-width: 600px;
+            margin: 2rem auto;
+            position: relative;
+        }
+
+        .investigation-cta {
+            background-color: var(--cluedo-red);
+            transition: all 0.3s ease;
+        }
+        
+        .instagram-link {
+            transition: color 0.3s ease;
+        }
+        .instagram-link:hover {
+            color: var(--cluedo-gold);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Navegación -->
+    <nav class="fixed w-full z-[100] bg-black/95 border-b border-yellow-900/30 px-6 py-4 flex justify-between items-center">
+        <div class="text-2xl font-black text-white uppercase tracking-tighter">
+            CLUEDO <span class="text-yellow-600">SANTANDER</span>
+        </div>
+        
+        <div class="hidden lg:flex space-x-8 text-xs uppercase tracking-widest font-bold items-center text-gray-400">
+            <a href="#historia" class="hover:text-white transition">Historia</a>
+            <a href="#sospechosos" class="hover:text-white transition">Sospechosos</a>
+            <a href="#tablero" class="hover:text-white transition">Tablero de juego</a>
+            <a href="#armas" class="hover:text-white transition">Armas</a>
+        </div>
+
+        <button id="menu-toggle" class="lg:hidden flex flex-col justify-center items-center z-[110] focus:outline-none p-2">
+            <span class="hamburger-line line1"></span>
+            <span class="hamburger-line line2"></span>
+            <span class="hamburger-line line3"></span>
+        </button>
+    </nav>
+
+    <!-- Menú Móvil -->
+    <div id="mobile-menu" class="fixed inset-0 z-[105] flex flex-col items-center justify-center space-y-8 lg:hidden">
+        <a href="#historia" class="text-3xl font-bold uppercase text-white hover:text-yellow-600 transition" onclick="toggleMenu()">Historia</a>
+        <a href="#sospechosos" class="text-3xl font-bold uppercase text-white hover:text-yellow-600 transition" onclick="toggleMenu()">Sospechosos</a>
+        <a href="#tablero" class="text-3xl font-bold uppercase text-white hover:text-yellow-600 transition" onclick="toggleMenu()">Tablero de juego</a>
+        <a href="#armas" class="text-3xl font-bold uppercase text-white hover:text-yellow-600 transition" onclick="toggleMenu()">Armas</a>
+    </div>
+
+    <!-- Overlay de Detalles -->
+    <div id="details-overlay" onclick="closeDetails()">
+        <div class="file-border" onclick="event.stopPropagation()">
+            <button onclick="closeDetails()" class="absolute top-4 right-4 text-gray-500 hover:text-white text-2xl">&times;</button>
+            <div id="details-content"></div>
+        </div>
+    </div>
+
+    <!-- Cabecera Hero -->
+    <header class="pt-16 bg-black">
+        <div class="hero-container">
+            <img src="https://imgur.com/t0nqq0d.jpg" class="hero-image" alt="Cluedo Santander Hero">
+        </div>
+        <div class="py-12 px-6 text-center">
+            <h1 class="text-4xl md:text-6xl font-black text-white uppercase mb-4">UNIVERSO TRANSMEDIA</h1>
+            <div class="h-1 w-32 bg-red-800 mx-auto"></div>
+        </div>
+    </header>
+
+    <!-- Historia -->
+    <section id="historia" class="py-20 px-6 bg-zinc-900">
+        <div class="max-w-4xl mx-auto">
+            <h2 class="text-4xl font-bold text-white mb-10 uppercase tracking-widest text-center">HISTORIA</h2>
+            <div class="text-gray-300 italic text-justify space-y-4 text-lg leading-relaxed">
+                <p>Todo ocurre dentro del recinto del Palacio de la Magdalena.
+                    Es una tarde aparentemente tranquila. El evento privado reúne a varias figuras influyentes en un entorno exclusivo: jardines cerrados, salones históricos y acceso restringido.
+                    El recinto está aislado del resto de la ciudad.
+                    Nadie entra. Nadie sale.
+                    A medida que cae la noche, el ambiente cambia.
+                    Pequeños detalles empiezan a no encajar: puertas abiertas que deberían estar cerradas, luces encendidas en salas vacías, conversaciones que se interrumpen al acercarse alguien más.
+                    A las 00:03, el evento se detiene.
+                    Una persona ha muerto.
+                    Un cuerpo aparece dentro del palacio, en una zona que no estaba abierta al público.
+                    En un primer momento, se habla de accidente.
+                    Pero el recinto estaba cerrado.
+                    Todos los presentes siguen dentro.
+                    Y todos tienen acceso… de una forma u otra.
+                    Pronto queda claro: no ha sido un accidente.
+                    El crimen no solo ha ocurrido dentro del palacio.
+                    El palacio ha sido parte del crimen.
+                    Cada sospechoso se encontraba en un punto distinto del recinto esa noche: los jardines, los pasillos privados, las salas interiores, las zonas técnicas…
+                    </p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Sospechosos -->
+    <section id="sospechosos" class="py-24 px-6 bg-black">
+        <div class="max-w-7xl mx-auto">
+            <h2 class="text-4xl font-bold text-white mb-16 text-center uppercase tracking-widest">Los Sospechosos</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-10">
+                <div class="character-card" onclick="showDetails('carmen')">
+                    <div class="img-container"><img src="https://imgur.com/sFiMd1c.jpg" alt="Carmen Rojo"></div>
+                    <div class="p-6 text-center"><h3 class="text-2xl font-bold text-red-700 uppercase">Carmen Rojo</h3></div>
+                </div>
+                <div class="character-card" onclick="showDetails('alvaro')">
+                    <div class="img-container"><img src="https://imgur.com/SKFMYad.jpg" alt="Álvaro Verde"></div>
+                    <div class="p-6 text-center"><h3 class="text-2xl font-bold text-green-700 uppercase">Álvaro Verde</h3></div>
+                </div>
+                <div class="character-card" onclick="showDetails('bruno')">
+                    <div class="img-container"><img src="https://imgur.com/EdbVRQ1.jpg" alt="Bruno Amarillo"></div>
+                    <div class="p-6 text-center"><h3 class="text-2xl font-bold text-yellow-600 uppercase">Bruno Amarillo</h3></div>
+                </div>
+                <div class="character-card" onclick="showDetails('sofia')">
+                    <div class="img-container"><img src="https://imgur.com/6tz5RXC.jpg" alt="Sofía Morado"></div>
+                    <div class="p-6 text-center"><h3 class="text-2xl font-bold text-purple-700 uppercase">Sofía Morado</h3></div>
+                </div>
+                <div class="character-card" onclick="showDetails('diego')">
+                    <div class="img-container"><img src="https://imgur.com/TyfR95s.jpg" alt="Diego Blanco"></div>
+                    <div class="p-6 text-center"><h3 class="text-2xl font-bold text-gray-300 uppercase">Diego Blanco</h3></div>
+                </div>
+                <div class="character-card" onclick="showDetails('laura')">
+                    <div class="img-container"><img src="https://imgur.com/8uCvc7q.jpg" alt="Laura Celeste"></div>
+                    <div class="p-6 text-center"><h3 class="text-2xl font-bold text-blue-500 uppercase">Laura Celeste</h3></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Espacios -->
+    <section id="tablero" class="py-24 px-6 bg-zinc-900 text-center">
+        <h2 class="text-4xl font-bold text-white mb-12 uppercase">TABLERO DE JUEGO</h2>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-7xl mx-auto">
+            <div class="room-card" onclick="showRoomDetails('despacho')">
+                <div class="img-container"><img src="https://imgur.com/XuErc7Q.jpg" alt="Escenario I"></div>
+                <div class="p-4 uppercase font-bold text-gray-100">Despacho Privado</div>
+            </div>
+            <div class="room-card" onclick="showRoomDetails('prensa')">
+                <div class="img-container"><img src="https://imgur.com/BxTvb3a.jpg" alt="Escenario II"></div>
+                <div class="p-4 uppercase font-bold text-gray-100">Sala de Prensa</div>
+            </div>
+            <div class="room-card" onclick="showRoomDetails('jardines')">
+                <div class="img-container"><img src="https://imgur.com/qLc3GAt.jpg" alt="Escenario III"></div>
+                <div class="p-4 uppercase font-bold text-gray-100">Jardines de la Magdalena</div>
+            </div>
+            <div class="room-card" onclick="showRoomDetails('salon')">
+                <div class="img-container"><img src="https://imgur.com/yHRovmR.jpg" alt="Escenario IV"></div>
+                <div class="p-4 uppercase font-bold text-gray-100">Salón Expositivo</div>
+            </div>
+            <div class="room-card" onclick="showRoomDetails('medica')">
+                <div class="img-container"><img src="https://imgur.com/70cAwYt.jpg" alt="Escenario V"></div>
+                <div class="p-4 uppercase font-bold text-gray-100">Sala Médica Improvisada</div>
+            </div>
+            <div class="room-card" onclick="showRoomDetails('mantenimiento')">
+                <div class="img-container"><img src="https://imgur.com/D6Ipc2w.jpg" alt="Escenario VI"></div>
+                <div class="p-4 uppercase font-bold text-gray-100">Zona de Mantenimiento</div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Armas -->
+    <section id="armas" class="py-24 px-6 bg-black text-center">
+        <h2 class="text-4xl font-bold text-white mb-12 uppercase">ARMAS</h2>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-7xl mx-auto">
+            <div class="weapon-card" onclick="showWeaponDetails('vial')">
+                <div class="img-container"><img src="https://imgur.com/wU43WkS.jpg" alt="Objeto I"></div>
+                <div class="p-4 uppercase font-bold text-gray-100">Vial Médico Alterado</div>
+            </div>
+            <div class="weapon-card" onclick="showWeaponDetails('herramienta')">
+                <div class="img-container"><img src="https://imgur.com/ZtAQEua.jpg" alt="Objeto II"></div>
+                <div class="p-4 uppercase font-bold text-gray-100">Herramienta Metálica</div>
+            </div>
+            <div class="weapon-card" onclick="showWeaponDetails('soporte')">
+                <div class="img-container"><img src="https://imgur.com/LTryIIY.jpg" alt="Objeto III"></div>
+                <div class="p-4 uppercase font-bold text-gray-100">Soporte Expositivo</div>
+            </div>
+            <div class="weapon-card" onclick="showWeaponDetails('disco')">
+                <div class="img-container"><img src="https://imgur.com/KgdCLXr.jpg" alt="Objeto IV"></div>
+                <div class="p-4 uppercase font-bold text-gray-100">Disco Duro Metálico</div>
+            </div>
+            <div class="weapon-card" onclick="showWeaponDetails('pluma')">
+                <div class="img-container"><img src="https://imgur.com/wt9DKYl.jpg" alt="Objeto V"></div>
+                <div class="p-4 uppercase font-bold text-gray-100">Pluma Envenenada</div>
+            </div>
+            <div class="weapon-card" onclick="showWeaponDetails('abrecartas')">
+                <div class="img-container"><img src="https://imgur.com/0Dr009H.jpg" alt="Objeto VI"></div>
+                <div class="p-4 uppercase font-bold text-gray-100">Abrecartas Ceremonial</div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="py-24 bg-zinc-900 border-t border-yellow-900/20 text-center px-6">
+        <p class="text-2xl md:text-3xl font-black text-white uppercase tracking-widest mb-16 leading-tight">
+            EL PALACIO YA HA DICTADO SENTENCIA, AHORA TE TOCA A TI DESCUBRIR AL CULPABLE
+        </p>
+
+        <div class="max-w-4xl mx-auto pt-16 border-t border-white/5 flex flex-col items-center">
+            <a href="https://www.instagram.com/cluedosantander?igsh=MXgwam02cGRmZGE5bQ==" target="_blank" class="instagram-link flex items-center space-x-3 text-gray-400 hover:text-white mb-8 group">
+                <svg class="w-8 h-8 fill-current" viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/></svg>
+                <span class="font-bold tracking-[0.3em] text-xs uppercase">@cluedosantander</span>
+            </a>
+            
+            <div class="text-[10px] uppercase tracking-[0.4em] text-gray-500 mb-4 italic">
+                Departamento de Investigación Criminal - Palacio de la Magdalena
+            </div>
+            
+            <p class="text-gray-600 text-[9px] uppercase tracking-widest">
+                &copy; 2024 Cluedo Santander. Todos los derechos reservados. Las pruebas aquí presentadas son parte de un sumario confidencial.
+            </p>
+        </div>
+    </footer>
+
+    <script>
+        const suspectsData = {
+            carmen: { name: "Carmen Rojo", file: "CR-01", loc: "Despacho privado del palacio", details: ["Mantuvo una reunión privada con la víctima.", "Registros telefónicos indican actividad durante el momento del crimen.", "Las llamadas no han sido justificadas.", "Se encontraba en una de las pocas salas con acceso restringido."], note: "Algunas decisiones no se toman en público." },
+            alvaro: { name: "Álvaro Verde", file: "AV-02", loc: "Sala privada / consulta improvisada", details: ["Había concertado una reunión con la víctima dentro del palacio.", "Transportaba material médico no registrado en el evento.", "En una de las salas se ha encontrado un vial con restos de sustancia desconocida.", "El doctor afirma que nunca llegó a realizar la consulta.", "Sin embargo, alguien estuvo allí."], note: "El problema no es si estuvo con la víctima. Es qué hizo antes de que alguien más llegara." },
+            bruno: { name: "Bruno Amarillo", file: "BA-03", loc: "Salón principal / zona expositiva", details: ["Responsable de parte del montaje del evento.", "Tenía acceso a estructuras, objetos decorativos y salas restringidas.", "Una pieza de montaje ha desaparecido del inventario.", "Coincide con el tipo de objeto hallado cerca del cuerpo.", "Fue visto moviéndose fuera de su zona asignada."], note: "Controla el espacio. Decide qué se coloca… y qué se retira." },
+            sofia: { name: "Sofía Morado", file: "SM-06", loc: "Sala de prensa improvisada (interior del palacio)", details: ["Gestiona múltiples identidades digitales activas durante el evento.", "Se ha confirmado conexión a la red interna del recinto durante el intervalo del asesinato.", "Accedió a planos digitales del edificio horas antes.", "Algunas rutas consultadas no corresponden a zonas abiertas.", "Publicó contenido relacionado con el caso minutos después del hallazgo del cuerpo.", "Parte de esa información no había sido comunicada oficialmente."], note: "No necesita estar en el lugar. Solo necesita controlar lo que se sabe de él." },
+            diego: { name: "Diego Blanco", file: "DB-05", loc: "Zona de mantenimiento / sótanos", details: ["Antiguo trabajador del palacio.", "Conocimiento completo de accesos secundarios, túneles técnicos y rutas de servicio.", "Fue detectado dentro del recinto sin registro de entrada formal.", "Sus huellas aparecen en un pasillo que conecta varias salas interiores.", "Afirma no haber subido a las plantas principales esa noche.", "No hay forma de confirmarlo."], note: "El palacio tiene más caminos de los que aparecen en los planos." },
+            laura: { name: "Laura Celeste", file: "LC-04", loc: "Jardines exteriores", details: ["No figuraba en la lista de invitados.", "Accedió al recinto antes del evento con documentación relacionada con el palacio.", "Sus investigaciones conectan el edificio con un caso antiguo nunca resuelto.", "Se han encontrado marcas en un plano físico del recinto señalando varias salas… incluida la del crimen."], note: "No estaba allí por el evento. Estaba allí por el lugar." }
+        };
+
+        const roomsData = {
+            despacho: { name: "Despacho Privado", rel: "Carmen Rojo", details: ["Espacio de reuniones privadas", "Acceso restringido", "Donde la víctima fue envenenada"] },
+            prensa: { name: "Sala de Prensa", rel: "Sofía Morado", details: ["Punto de acceso digital", "Control de la información", "Desde donde se filtran datos del caso"] },
+            jardines: { name: "Jardines de la Magdalena", rel: "Laura Celeste", details: ["Zona exterior donde investigaba", "Lugar discreto para encuentros", "Conexión con el pasado del caso"] },
+            salon: { name: "Salón Expositivo", rel: "Bruno Amarillo", details: ["Espacio del evento cultural", "Lleno de estructuras y objetos manipulables", "Lugar de tránsito constante"] },
+            medica: { name: "Sala Médica Improvisada", rel: "Dr. Álvaro Verde", details: ["Lugar donde debía producirse la consulta", "Contiene material sanitario", "Punto clave para la pista del veneno"] },
+            mantenimiento: { name: "Zona de Mantenimiento", rel: "Diego Blanco", details: ["Red de pasadizos internos", "Permite moverse sin ser visto", "Clave para desplazamientos ocultos"] }
+        };
+
+        const weaponsData = {
+            vial: { name: "Vial Médico Alterado", rel: "Dr. Álvaro Verde", details: ["Sustancia no registrada", "Puede administrarse sin levantar sospechas", "Compatible con la causa real de la muerte"] },
+            herramienta: { name: "Herramienta Metálica", rel: "Diego Blanco", details: ["Procedente de zonas técnicas del palacio", "Contundente y fácil de ocultar", "Accesible solo para personal interno"] },
+            soporte: { name: "Soporte Expositivo", rel: "Bruno Amarillo", details: ["Parte de una instalación artística", "Objeto pesado, no inventariado", "Desaparecido tras el evento"] },
+            disco: { name: "Disco Duro Metálico", rel: "Sofía Morado", details: ["Carcasa pesada y resistente", "Contiene pruebas manipuladas", "Puede destruirse o usarse como objeto contundente", "Guarda archivos capaces de cambiar el caso"] },
+            pluma: { name: "Pluma Envenenada", rel: "Carmen Rojo", details: ["Usada en reuniones privadas y firmas oficiales", "Permite administrar sustancia sin levantar sospechas"] },
+            abrecartas: { name: "Abrecartas Ceremonial", rel: "Laura Celeste", details: ["Procedente de archivo histórico o despacho privado", "Pieza elegante de colección", "Lo bastante afilado para herir mortalmente", "Ligado a documentos sensibles y secretos antiguos."] }
+        };
+
+        function showDetails(id) {
+            const data = suspectsData[id];
+            document.getElementById('details-content').innerHTML = `
+                <div class="border-b border-red-800 mb-4 pb-2">
+                    <h2 class="text-3xl font-black text-white uppercase">${data.name}</h2>
+                    <p class="text-yellow-600 font-bold tracking-widest mt-1">ARCHIVO: ${data.file}</p>
+                </div>
+                <div class="space-y-4 text-gray-300">
+                    <p><strong class="text-white uppercase text-xs">Ubicación:</strong> ${data.loc}</p>
+                    <ul class="list-disc pl-5 space-y-2 text-sm italic">
+                        ${data.details.map(item => `<li>${item}</li>`).join('')}
+                    </ul>
+                    <p class="mt-8 pt-4 border-t border-zinc-800 text-red-700 font-bold italic">"${data.note}"</p>
+                </div>`;
+            document.getElementById('details-overlay').style.display = 'block';
+            document.body.style.overflow = 'hidden';
+        }
+
+        function showRoomDetails(id) {
+            const data = roomsData[id];
+            document.getElementById('details-content').innerHTML = `
+                <h2 class="text-3xl font-black text-white uppercase mb-2 border-b border-zinc-700 pb-2">${data.name}</h2>
+                <p class="text-red-700 font-bold uppercase text-xs mb-4">Relacionado con: ${data.rel}</p>
+                <ul class="space-y-3 text-gray-300 italic">
+                    ${data.details.map(item => `<li class="flex items-center"><span class="w-2 h-2 bg-yellow-600 mr-3"></span>${item}</li>`).join('')}
+                </ul>`;
+            document.getElementById('details-overlay').style.display = 'block';
+        }
+
+        function showWeaponDetails(id) {
+            const data = weaponsData[id];
+            document.getElementById('details-content').innerHTML = `
+                <h2 class="text-3xl font-black text-white uppercase mb-2 border-b border-zinc-700 pb-2">${data.name}</h2>
+                <p class="text-red-700 font-bold uppercase text-xs mb-4">Relacionado con: ${data.rel}</p>
+                <ul class="space-y-3 text-gray-300 italic">
+                    ${data.details.map(item => `<li class="flex items-center"><span class="w-2 h-2 bg-yellow-600 mr-3"></span>${item}</li>`).join('')}
+                </ul>`;
+            document.getElementById('details-overlay').style.display = 'block';
+        }
+
+        function closeDetails() {
+            document.getElementById('details-overlay').style.display = 'none';
+            document.body.style.overflow = 'auto';
+        }
+
+        const menuToggle = document.getElementById('menu-toggle');
+        const mobileMenu = document.getElementById('mobile-menu');
+
+        function toggleMenu() {
+            menuToggle.classList.toggle('open');
+            mobileMenu.classList.toggle('active');
+            if(mobileMenu.classList.contains('active')) {
+                document.body.style.overflow = 'hidden';
+            } else {
+                document.body.style.overflow = 'auto';
+            }
+        }
+
+        menuToggle.addEventListener('click', toggleMenu);
+    </script>
+</body>
+</html>
